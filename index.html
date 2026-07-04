@@ -1,0 +1,1642 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ASSETRACK &mdash; Inventory &amp; Asset Tracking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+
+<style>
+/* ============================= TOKENS ============================= */
+:root{
+  --bg:#0e1319;
+  --bg-2:#0a0e13;
+  --panel:#161d26;
+  --panel-2:#1c2530;
+  --panel-3:#222c39;
+  --border:#2a3441;
+  --border-soft:#1f2833;
+  --text:#e8ecf2;
+  --text-dim:#93a1b3;
+  --text-faint:#5c6b7e;
+  --accent:#e8a33d;
+  --accent-dim:#8a6224;
+  --accent-ink:#241a06;
+  --teal:#4fd1c5;
+  --teal-dim:#1c5850;
+  --danger:#ef6a6a;
+  --danger-dim:#5c2323;
+  --info:#5b8def;
+  --radius:10px;
+  --radius-sm:6px;
+  --font-display:'Space Grotesk', sans-serif;
+  --font-body:'Inter', sans-serif;
+  --font-mono:'JetBrains Mono', monospace;
+  --shadow:0 8px 24px rgba(0,0,0,.35);
+  --safe-bottom:env(safe-area-inset-bottom, 0px);
+}
+html[data-theme="light"]{
+  --bg:#f2f0ea;
+  --bg-2:#e8e5dc;
+  --panel:#fdfcf9;
+  --panel-2:#f5f3ed;
+  --panel-3:#ece9e0;
+  --border:#dcd8cc;
+  --border-soft:#e6e3d9;
+  --text:#1c1f26;
+  --text-dim:#5a6270;
+  --text-faint:#8c93a0;
+  --accent:#b9752a;
+  --accent-dim:#e3ba82;
+  --accent-ink:#fff7ea;
+  --teal:#1a8c80;
+  --teal-dim:#c7ece7;
+  --danger:#c23f3f;
+  --danger-dim:#f6d5d5;
+  --info:#3768c9;
+  --shadow:0 8px 24px rgba(30,25,10,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  -webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(circle at 100% 0%, rgba(232,163,61,.05), transparent 40%),
+    radial-gradient(circle at 0% 100%, rgba(79,209,197,.04), transparent 45%);
+  background-attachment:fixed;
+  padding-bottom:var(--safe-bottom);
+}
+::selection{background:var(--accent);color:var(--accent-ink);}
+a{color:inherit;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;}
+svg.icon{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
+
+/* ============================= LAYOUT ============================= */
+.app{display:flex;min-height:100vh;}
+
+/* ---- Sidebar ---- */
+.sidebar{
+  width:242px;flex-shrink:0;background:var(--bg-2);
+  border-right:1px solid var(--border-soft);
+  display:flex;flex-direction:column;
+  position:sticky;top:0;height:100vh;z-index:40;
+  transition:transform .25s ease;
+}
+.brand{
+  display:flex;align-items:center;gap:10px;
+  padding:22px 20px 18px 20px;
+  border-bottom:1px solid var(--border-soft);
+}
+.brand-mark{
+  width:36px;height:36px;border-radius:8px;
+  background:linear-gradient(155deg,var(--accent),#c97f1f);
+  display:flex;align-items:center;justify-content:center;
+  color:#241a06;font-family:var(--font-display);font-weight:700;font-size:15px;
+  position:relative;flex-shrink:0;
+}
+.brand-mark::after{
+  content:'';position:absolute;top:4px;left:4px;width:5px;height:5px;border-radius:50%;
+  background:rgba(0,0,0,.25);
+}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;}
+.brand-text b{font-family:var(--font-display);font-weight:700;font-size:15.5px;letter-spacing:.02em;}
+.brand-text span{font-size:10.5px;color:var(--text-faint);letter-spacing:.14em;text-transform:uppercase;font-family:var(--font-mono);}
+
+.nav{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:2px;}
+.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--text-faint);font-family:var(--font-mono);padding:14px 10px 6px;}
+.nav-btn{
+  display:flex;align-items:center;gap:11px;
+  padding:9px 12px;border-radius:var(--radius-sm);
+  background:transparent;border:1px solid transparent;color:var(--text-dim);
+  font-size:13.5px;font-weight:500;text-align:left;width:100%;
+  transition:background .15s, color .15s;
+  position:relative;
+}
+.nav-btn:hover{background:var(--panel);color:var(--text);}
+.nav-btn.active{background:var(--panel-2);color:var(--accent);border-color:var(--border);}
+.nav-btn.active::before{
+  content:'';position:absolute;left:-12px;top:50%;transform:translateY(-50%);
+  width:3px;height:16px;background:var(--accent);border-radius:2px;
+}
+.nav-btn .badge{
+  margin-left:auto;font-family:var(--font-mono);font-size:10.5px;
+  background:var(--panel-3);color:var(--text-dim);padding:1px 6px;border-radius:20px;
+}
+.nav-btn.active .badge{background:var(--accent);color:var(--accent-ink);}
+
+.sidebar-foot{padding:14px;border-top:1px solid var(--border-soft);}
+.theme-toggle{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 10px;border-radius:var(--radius-sm);background:var(--panel);border:1px solid var(--border);
+  font-size:12.5px;color:var(--text-dim);
+}
+.theme-toggle button{
+  width:28px;height:28px;border-radius:6px;background:var(--panel-2);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;color:var(--text-dim);
+}
+.theme-toggle button.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
+.sync-status{
+  font-size:10px;color:var(--text-faint);font-family:var(--font-mono);
+  padding:4px 8px;border-radius:4px;background:var(--panel-2);
+  display:inline-flex;align-items:center;gap:6px;
+}
+.sync-status.online{color:var(--teal);}
+.sync-status.offline{color:var(--danger);}
+
+/* ---- Main ---- */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.topbar{
+  position:sticky;top:0;z-index:30;background:rgba(14,19,25,.85);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border-soft);
+  display:flex;align-items:center;gap:14px;padding:14px 26px;
+  flex-wrap:wrap;
+}
+html[data-theme="light"] .topbar{background:rgba(242,240,234,.85);}
+.menu-btn{display:none;background:var(--panel);border:1px solid var(--border);border-radius:8px;width:36px;height:36px;align-items:center;justify-content:center;color:var(--text);}
+.topbar h1{font-family:var(--font-display);font-size:19px;font-weight:700;letter-spacing:.01em;}
+.topbar .sub{font-size:12px;color:var(--text-faint);font-family:var(--font-mono);}
+.topbar-search{
+  margin-left:auto;display:flex;align-items:center;gap:8px;
+  background:var(--panel);border:1px solid var(--border);border-radius:20px;
+  padding:8px 14px;min-width:260px;color:var(--text-faint);
+  flex:1;max-width:400px;
+}
+.topbar-search input{background:transparent;border:none;outline:none;color:var(--text);font-size:13px;width:100%;}
+.topbar-search svg{color:var(--text-faint);}
+
+.content{padding:26px;flex:1;padding-bottom:calc(26px + var(--safe-bottom));}
+.view{display:none;animation:fadein .25s ease;}
+.view.active{display:block;}
+@keyframes fadein{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+/* ============================= COMPONENTS ============================= */
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px;}
+.card{
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px 20px;position:relative;overflow:hidden;
+}
+.card::after{content:'';position:absolute;right:-20px;top:-20px;width:80px;height:80px;border-radius:50%;background:var(--card-glow,rgba(232,163,61,.08));}
+.card .k{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-faint);font-family:var(--font-mono);display:flex;align-items:center;gap:7px;margin-bottom:10px;}
+.card .v{font-family:var(--font-display);font-size:30px;font-weight:700;}
+.card.total{--card-glow:rgba(91,141,239,.1);} .card.total .k svg{color:var(--info);}
+.card.avail{--card-glow:rgba(79,209,197,.1);} .card.avail .k svg{color:var(--teal);}
+.card.missing{--card-glow:rgba(239,106,106,.1);} .card.missing .k svg{color:var(--danger);}
+.card.pending{--card-glow:rgba(232,163,61,.1);} .card.pending .k svg{color:var(--accent);}
+
+.grid-2{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;}
+@media(max-width:1000px){.grid-2{grid-template-columns:1fr;}}
+
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;}
+.panel-head h3{font-family:var(--font-display);font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;}
+.panel-head h3 svg{color:var(--accent);}
+
+.activity-item{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--border-soft);font-size:12.5px;}
+.activity-item:last-child{border-bottom:none;}
+.activity-dot{width:7px;height:7px;border-radius:50%;margin-top:5px;flex-shrink:0;background:var(--info);}
+.activity-dot.ok{background:var(--teal);}
+.activity-dot.warn{background:var(--danger);}
+.activity-dot.add{background:var(--accent);}
+.activity-time{color:var(--text-faint);font-family:var(--font-mono);font-size:10.5px;display:block;margin-top:1px;}
+.empty-note{color:var(--text-faint);font-size:12.5px;padding:20px 0;text-align:center;}
+
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;gap:7px;justify-content:center;
+  padding:9px 16px;border-radius:8px;border:1px solid var(--border);
+  background:var(--panel-2);color:var(--text);font-size:13px;font-weight:600;
+  transition:transform .1s, border-color .15s, background .15s;
+  touch-action:manipulation;
+  min-height:44px;
+}
+.btn:hover{border-color:var(--text-faint);}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
+.btn-primary:hover{filter:brightness(1.08);}
+.btn-teal{background:var(--teal);border-color:var(--teal);color:#06231f;}
+.btn-danger{background:transparent;border-color:var(--danger);color:var(--danger);}
+.btn-danger:hover{background:var(--danger-dim);}
+.btn-ghost{background:transparent;border-color:var(--border);}
+.btn-sm{padding:6px 11px;font-size:12px;min-height:32px;}
+.btn-icon{padding:8px;width:34px;height:34px;}
+.btn[disabled]{opacity:.45;pointer-events:none;}
+.btn-loading{opacity:.7;pointer-events:none;}
+
+/* Forms */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:760px){.form-grid{grid-template-columns:1fr;}}
+.field{display:flex;flex-direction:column;gap:6px;}
+.field.full{grid-column:1/-1;}
+.field label{font-size:12px;font-weight:600;color:var(--text-dim);display:flex;align-items:center;gap:6px;}
+.field label .req{color:var(--danger);}
+.field input,.field select,.field textarea{
+  background:var(--panel-2);border:1px solid var(--border);border-radius:8px;
+  padding:10px 12px;color:var(--text);font-size:13.5px;outline:none;
+  transition:border-color .15s;
+  -webkit-appearance:none;
+  appearance:none;
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);}
+.field textarea{resize:vertical;min-height:70px;}
+.field .hint{font-size:11px;color:var(--text-faint);}
+.field.code-preview input{font-family:var(--font-mono);color:var(--accent);background:var(--panel-3);letter-spacing:.03em;}
+.form-actions{display:flex;gap:10px;margin-top:20px;justify-content:flex-end;border-top:1px solid var(--border-soft);padding-top:18px;flex-wrap:wrap;}
+
+/* Tag / asset-tag signature element */
+.asset-tag{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--accent);
+  background:var(--panel-3);border:1px dashed var(--border);
+  padding:4px 10px 4px 6px;border-radius:20px 6px 6px 20px;position:relative;
+}
+.asset-tag::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--bg);border:1px solid var(--border);flex-shrink:0;}
+
+/* Table */
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);-webkit-overflow-scrolling:touch;}
+table{width:100%;border-collapse:collapse;font-size:13px;background:var(--panel);min-width:600px;}
+thead th{
+  text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--text-faint);font-family:var(--font-mono);font-weight:600;
+  padding:11px 14px;background:var(--panel-2);border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none;
+}
+thead th:hover{color:var(--accent);}
+tbody td{padding:11px 14px;border-bottom:1px solid var(--border-soft);vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:var(--panel-2);}
+.cell-actions{display:flex;gap:6px;flex-wrap:wrap;}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
+.pill.available{background:var(--teal-dim);color:var(--teal);}
+.pill.missing{background:var(--danger-dim);color:var(--danger);}
+.pill.pending{background:rgba(232,163,61,.14);color:var(--accent);}
+.pill.verified{background:var(--teal-dim);color:var(--teal);}
+.pill::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;}
+
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center;}
+.toolbar .field{min-width:150px;flex:1;}
+.toolbar-search{
+  display:flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--border);
+  border-radius:8px;padding:9px 12px;flex:2;min-width:180px;
+}
+.toolbar-search input{background:transparent;border:none;outline:none;color:var(--text);font-size:13.5px;width:100%;}
+
+/* Empty state */
+.empty-state{padding:50px 20px;text-align:center;color:var(--text-faint);}
+.empty-state svg{width:38px;height:38px;margin-bottom:10px;opacity:.5;}
+.empty-state p{font-size:13px;}
+
+/* Modal */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(5,7,10,.65);backdrop-filter:blur(3px);
+  display:none;align-items:center;justify-content:center;z-index:100;padding:20px;
+}
+.modal-overlay.active{display:flex;}
+.modal{
+  background:var(--panel);border:1px solid var(--border);border-radius:14px;
+  width:100%;max-width:420px;box-shadow:var(--shadow);max-height:90vh;overflow-y:auto;
+}
+.modal.wide{max-width:600px;}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--border-soft);}
+.modal-head h3{font-family:var(--font-display);font-size:16px;}
+.modal-body{padding:20px;}
+.modal-close{background:var(--panel-2);border:1px solid var(--border);width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--text-dim);}
+
+/* QR tag card (signature element) */
+.qr-tag-card{
+  background:repeating-linear-gradient(135deg,var(--panel-2),var(--panel-2) 10px,var(--panel-3) 10px,var(--panel-3) 11px);
+  border:1px solid var(--border);border-radius:10px;padding:20px;text-align:center;position:relative;
+}
+.qr-tag-card .hole{position:absolute;top:14px;left:14px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:2px solid var(--border);}
+.qr-box{background:#fff;padding:12px;border-radius:8px;display:inline-block;margin:8px auto;}
+.qr-tag-card .code{font-family:var(--font-mono);font-weight:700;font-size:15px;color:var(--accent);letter-spacing:.05em;margin-top:6px;}
+.qr-tag-card .name{font-size:13px;color:var(--text-dim);margin-top:2px;}
+.qr-actions{display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap;}
+.tear-line{border-top:1px dashed var(--border);margin:14px -20px 0;}
+
+/* alert boxes */
+.alert{display:flex;gap:10px;align-items:flex-start;padding:13px 15px;border-radius:10px;font-size:13px;border:1px solid;margin-bottom:14px;}
+.alert svg{flex-shrink:0;margin-top:1px;}
+.alert.success{background:var(--teal-dim);border-color:var(--teal);color:var(--teal);}
+.alert.error{background:var(--danger-dim);border-color:var(--danger);color:var(--danger);}
+.alert.info{background:rgba(91,141,239,.1);border-color:var(--info);color:var(--info);}
+.alert strong{display:block;color:var(--text);margin-bottom:2px;font-size:13.5px;}
+
+/* Scanner */
+.scanner-wrap{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+@media(max-width:800px){.scanner-wrap{grid-template-columns:1fr;}}
+#qr-reader,#qr-reader-verify{width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#000;min-height:260px;}
+#qr-reader video,#qr-reader-verify video{width:100% !important;height:auto !important;}
+#qr-reader img,#qr-reader-verify img{display:none !important;}
+#qr-reader div,#qr-reader-verify div{max-width:100% !important;}
+.scan-result-box{min-height:120px;}
+.scan-log{max-height:260px;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.scan-log-item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border-soft);font-size:12.5px;gap:8px;}
+
+/* Progress bar */
+.progress-outer{background:var(--panel-3);border-radius:20px;height:12px;overflow:hidden;border:1px solid var(--border);}
+.progress-inner{height:100%;background:linear-gradient(90deg,var(--accent),var(--teal));border-radius:20px;transition:width .35s ease;width:0%;}
+.progress-stats{display:flex;justify-content:space-between;margin:10px 0 4px;font-size:12px;color:var(--text-dim);font-family:var(--font-mono);}
+.verify-stat-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0;}
+.verify-stat-cards .mini{background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;text-align:center;}
+.verify-stat-cards .mini b{display:block;font-family:var(--font-display);font-size:22px;}
+.verify-stat-cards .mini span{font-size:10.5px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.08em;font-family:var(--font-mono);}
+
+/* Reports */
+.report-tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;}
+.report-tab{padding:9px 15px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);font-size:12.5px;font-weight:600;color:var(--text-dim);}
+.report-tab.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
+
+.stamp{
+  display:inline-block;border:2px solid var(--danger);color:var(--danger);
+  padding:4px 10px;border-radius:6px;font-family:var(--font-mono);font-weight:700;
+  font-size:11px;text-transform:uppercase;letter-spacing:.1em;transform:rotate(-3deg);
+}
+
+footer.brand-foot{text-align:center;color:var(--text-faint);font-size:11px;padding:20px 0 8px;font-family:var(--font-mono);}
+
+/* print */
+@media print{
+  body *{visibility:hidden;}
+  .printable-area, .printable-area *{visibility:visible;}
+  .printable-area{position:absolute;top:0;left:0;width:100%;padding:20px;}
+  .no-print{display:none!important;}
+}
+
+/* Responsive */
+@media(max-width:1080px){.cards{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:900px){
+  .sidebar{position:fixed;left:0;top:0;transform:translateX(-100%);box-shadow:var(--shadow);}
+  .sidebar.open{transform:translateX(0);}
+  .menu-btn{display:flex;}
+  .topbar-search{min-width:0;max-width:100%;}
+  .topbar h1{font-size:16px;}
+  .topbar{flex-wrap:wrap;}
+}
+@media(max-width:560px){
+  .cards{grid-template-columns:1fr 1fr;}
+  .content{padding:16px;}
+  .topbar{padding:12px 16px;}
+  .topbar .sub{display:none;}
+  .topbar-search{order:10;flex-basis:100%;margin-top:8px;min-width:0;}
+  .btn{font-size:12px;padding:8px 12px;min-height:38px;}
+  .modal{max-width:100%;margin:10px;}
+}
+.overlay-scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:35;display:none;}
+.overlay-scrim.active{display:block;}
+
+/* Login styles */
+.login-container{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:var(--bg);padding:20px;
+}
+.login-card{
+  background:var(--panel);border:1px solid var(--border);border-radius:14px;
+  padding:40px 32px;width:100%;max-width:380px;box-shadow:var(--shadow);
+}
+.login-card .brand-mark{width:48px;height:48px;font-size:20px;margin:0 auto 12px;}
+.login-card h2{font-family:var(--font-display);text-align:center;margin-bottom:8px;}
+.login-card p{text-align:center;color:var(--text-dim);font-size:13px;margin-bottom:20px;}
+.login-card .field{margin-bottom:14px;}
+.login-card .btn{width:100%;}
+.login-card .divider{text-align:center;color:var(--text-faint);font-size:12px;margin:16px 0;}
+.login-card .error-msg{color:var(--danger);font-size:12px;text-align:center;margin-top:8px;min-height:18px;}
+
+/* Loading skeleton */
+.skeleton{background:linear-gradient(90deg,var(--panel-2),var(--panel-3),var(--panel-2));background-size:200% 100%;animation:shimmer 1.5s infinite;}
+@keyframes shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+</style>
+</head>
+<body>
+
+<!-- ===================== LOGIN SCREEN ===================== -->
+<div id="loginContainer" class="login-container" style="display:none;">
+  <div class="login-card">
+    <div class="brand-mark">AT</div>
+    <h2>ASSETRACK</h2>
+    <p>Sign in to manage your inventory</p>
+    <div id="loginError" class="error-msg"></div>
+    <div class="field">
+      <label>Email</label>
+      <input type="email" id="loginEmail" placeholder="your@email.com" autocomplete="email">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <button class="btn btn-primary" id="loginBtn">Sign In</button>
+    <div class="divider">or</div>
+    <button class="btn btn-ghost" id="signupToggleBtn">Create New Account</button>
+    <div id="signupSection" style="display:none;margin-top:14px;">
+      <div class="field">
+        <label>Full Name</label>
+        <input type="text" id="signupName" placeholder="John Doe">
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="signupEmail" placeholder="your@email.com" autocomplete="email">
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="signupPassword" placeholder="••••••••" autocomplete="new-password">
+      </div>
+      <button class="btn btn-primary" id="signupBtn">Create Account</button>
+      <button class="btn btn-ghost" id="backToLoginBtn" style="margin-top:8px;">Back to Sign In</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MAIN APP ===================== -->
+<div id="appContainer" style="display:none;">
+<div class="app">
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">AT</div>
+      <div class="brand-text"><b>ASSETRACK</b><span>Inventory System</span></div>
+    </div>
+    <nav class="nav" id="navList">
+      <div class="nav-label">Overview</div>
+      <button class="nav-btn active" data-view="dashboard"><span>Dashboard</span></button>
+      <div class="nav-label">Inventory</div>
+      <button class="nav-btn" data-view="items"><span>All Items</span></button>
+      <button class="nav-btn" data-view="add"><span>Add Item</span></button>
+      <button class="nav-btn" data-view="scanner"><span>QR Scanner</span></button>
+      <div class="nav-label">Verification</div>
+      <button class="nav-btn" data-view="verification"><span>Verification</span></button>
+      <button class="nav-btn" data-view="missing"><span>Missing Items</span><span class="badge" id="navMissingBadge">0</span></button>
+      <div class="nav-label">Reports</div>
+      <button class="nav-btn" data-view="reports"><span>Reports</span></button>
+      <div class="nav-label">Account</div>
+      <button class="nav-btn" id="logoutBtn"><span>Sign Out</span></button>
+    </nav>
+    <div class="sidebar-foot">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span class="sync-status" id="syncStatus">● Synced</span>
+        <span style="font-size:11px;color:var(--text-faint);" id="userEmailDisplay"></span>
+      </div>
+      <div class="theme-toggle">
+        <span id="themeLabel">Dark mode</span>
+        <div style="display:flex;gap:6px;">
+          <button id="themeSun">☀</button>
+          <button id="themeMoon">🌙</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="overlay-scrim" id="scrim"></div>
+
+  <!-- ===================== MAIN ===================== -->
+  <div class="main">
+    <div class="topbar">
+      <button class="menu-btn" id="menuBtn">☰</button>
+      <div>
+        <h1 id="pageTitle">Dashboard</h1>
+        <div class="sub" id="pageSub">Live overview of your inventory</div>
+      </div>
+      <div class="topbar-search">
+        <svg class="icon" viewBox="0 0 24 24" width="15" height="15"><circle cx="11" cy="11" r="8" stroke="currentColor" fill="none" stroke-width="2"/><line x1="21" y1="21" x2="16.65" y2="16.65" stroke="currentColor" stroke-width="2"/></svg>
+        <input type="text" id="globalSearch" placeholder="Search items, codes, serials…">
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ===================== DASHBOARD ===================== -->
+      <section class="view active" id="view-dashboard">
+        <div class="cards">
+          <div class="card total"><div class="k"><svg class="icon" viewBox="0 0 24 24" width="15" height="15"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" stroke="currentColor" fill="none" stroke-width="2"/><polyline points="3.27 6.96 12 12.01 20.73 6.96" stroke="currentColor" fill="none" stroke-width="2"/><line x1="12" y1="22.08" x2="12" y2="12" stroke="currentColor" stroke-width="2"/></svg>Total Items</div><div class="v" id="statTotal">0</div></div>
+          <div class="card avail"><div class="k"><svg class="icon" viewBox="0 0 24 24" width="15" height="15"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" fill="none" stroke-width="2"/><polyline points="22 4 12 14.01 9 11.01" stroke="currentColor" fill="none" stroke-width="2"/></svg>Available</div><div class="v" id="statAvail">0</div></div>
+          <div class="card missing"><div class="k"><svg class="icon" viewBox="0 0 24 24" width="15" height="15"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" stroke="currentColor" fill="none" stroke-width="2"/><line x1="12" y1="9" x2="12" y2="13" stroke="currentColor" stroke-width="2"/><line x1="12" y1="17" x2="12.01" y2="17" stroke="currentColor" stroke-width="2"/></svg>Missing</div><div class="v" id="statMissing">0</div></div>
+          <div class="card pending"><div class="k"><svg class="icon" viewBox="0 0 24 24" width="15" height="15"><circle cx="12" cy="12" r="10" stroke="currentColor" fill="none" stroke-width="2"/><polyline points="12 6 12 12 16 14" stroke="currentColor" fill="none" stroke-width="2"/></svg>Pending Verification</div><div class="v" id="statPending">0</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h3><svg class="icon" viewBox="0 0 24 24" width="16" height="16"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" stroke="currentColor" fill="none" stroke-width="2"/><polyline points="3.27 6.96 12 12.01 20.73 6.96" stroke="currentColor" fill="none" stroke-width="2"/><line x1="12" y1="22.08" x2="12" y2="12" stroke="currentColor" stroke-width="2"/></svg>Recent Items</h3><button class="btn btn-ghost btn-sm" data-view-link="items">View all</button></div>
+            <div class="table-wrap" id="dashRecentItems"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3><svg class="icon" viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="10" stroke="currentColor" fill="none" stroke-width="2"/><polyline points="12 6 12 12 16 14" stroke="currentColor" fill="none" stroke-width="2"/></svg>Recent Activity</h3></div>
+            <div id="activityLogList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== ITEM LIST ===================== -->
+      <section class="view" id="view-items">
+        <div class="toolbar">
+          <div class="toolbar-search"><svg class="icon" viewBox="0 0 24 24" width="15" height="15"><circle cx="11" cy="11" r="8" stroke="currentColor" fill="none" stroke-width="2"/><line x1="21" y1="21" x2="16.65" y2="16.65" stroke="currentColor" stroke-width="2"/></svg><input type="text" id="itemSearch" placeholder="Search name, code, serial, location…"></div>
+          <div class="field"><select id="filterCategory"><option value="">All categories</option></select></div>
+          <div class="field"><select id="filterStatus">
+            <option value="">All status</option><option value="available">Available</option><option value="missing">Missing</option>
+          </select></div>
+          <div class="field"><select id="sortBy">
+            <option value="date_desc">Newest first</option><option value="date_asc">Oldest first</option>
+            <option value="name_asc">Name A–Z</option><option value="name_desc">Name Z–A</option><option value="code_asc">Code</option>
+          </select></div>
+          <button class="btn btn-primary" data-view-link="add">+ Add Item</button>
+        </div>
+        <div class="table-wrap" id="itemsTableWrap"></div>
+        <div style="margin-top:8px;text-align:center;font-size:12px;color:var(--text-faint);">
+          <span id="itemsCountDisplay">0 items</span>
+        </div>
+      </section>
+
+      <!-- ===================== ADD / EDIT ITEM ===================== -->
+      <section class="view" id="view-add">
+        <div class="panel" style="max-width:820px;">
+          <div class="panel-head"><h3 id="addFormTitle">Add New Item</h3></div>
+          <form id="itemForm">
+            <div class="form-grid">
+              <div class="field"><label>Item Name <span class="req">*</span></label><input type="text" id="f-name" required placeholder="e.g. Dell Latitude 5440 Laptop"></div>
+              <div class="field code-preview"><label>Item Code</label><input type="text" id="f-code" readonly placeholder="Auto-generated on save"></div>
+              <div class="field"><label>Category <span class="req">*</span></label>
+                <select id="f-category" required>
+                  <option value="">Select category</option>
+                  <option>Electronics</option><option>Furniture</option><option>Vehicles</option>
+                  <option>Office Supplies</option><option>Tools &amp; Equipment</option><option>IT Hardware</option><option>Other</option>
+                </select>
+              </div>
+              <div class="field"><label>Serial Number</label><input type="text" id="f-serial" placeholder="e.g. SN-88213X"></div>
+              <div class="field"><label>Purchase Date</label><input type="date" id="f-date"></div>
+              <div class="field"><label>Location</label><input type="text" id="f-location" placeholder="e.g. Warehouse A, Rack 3"></div>
+              <div class="field"><label>Status</label>
+                <select id="f-status"><option value="available">Available</option><option value="missing">Missing</option></select>
+              </div>
+              <div class="field full"><label>Description</label><textarea id="f-description" placeholder="Notes, specifications, condition…"></textarea></div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-ghost" id="cancelEditBtn">Cancel</button>
+              <button type="submit" class="btn btn-primary" id="saveItemBtn">Save Item</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ===================== QR SCANNER ===================== -->
+      <section class="view" id="view-scanner">
+        <div class="panel" style="margin-bottom:18px;">
+          <div class="panel-head"><h3>📷 Live QR Scanner</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" id="startScanBtn">📷 Start Camera</button>
+              <button class="btn btn-ghost btn-sm" id="stopScanBtn" disabled>✕ Stop</button>
+            </div>
+          </div>
+          <div class="scanner-wrap">
+            <div id="qr-reader"></div>
+            <div>
+              <div id="scanResultBox" class="scan-result-box"><div class="empty-state"><p>Scan a QR code to look up an asset.</p></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== VERIFICATION ===================== -->
+      <section class="view" id="view-verification">
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h3>🛡️ Annual Verification Session</h3></div>
+            <div id="verifyIdleState">
+              <p style="color:var(--text-dim);font-size:13px;margin-bottom:16px;line-height:1.6;">Starting a verification session marks every item as <b>pending</b>. Scan each item's QR tag to confirm it's present. Anything left unscanned when you finish will be flagged as missing.</p>
+              <button class="btn btn-primary" id="startVerifyBtn">🛡️ Start Verification Session</button>
+            </div>
+            <div id="verifyActiveState" style="display:none;">
+              <div class="progress-outer"><div class="progress-inner" id="verifyProgressBar"></div></div>
+              <div class="progress-stats"><span id="verifyProgressLabel">0 / 0 scanned</span><span id="verifyProgressPct">0%</span></div>
+              <div class="verify-stat-cards">
+                <div class="mini"><b id="vsVerified">0</b><span>Verified</span></div>
+                <div class="mini"><b id="vsRemaining">0</b><span>Remaining</span></div>
+                <div class="mini"><b id="vsTotal">0</b><span>Total Items</span></div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+                <button class="btn btn-teal" id="finishVerifyBtn" style="flex:1;">✅ Finish &amp; Detect Missing</button>
+                <button class="btn btn-danger" id="cancelVerifyBtn">✕ Cancel</button>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3>📷 Scan to Verify</h3></div>
+            <div id="qr-reader-verify"></div>
+            <div id="verifyScanFeed" class="scan-log" style="margin-top:12px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== MISSING ITEMS ===================== -->
+      <section class="view" id="view-missing">
+        <div class="toolbar">
+          <div style="flex:1;"></div>
+          <button class="btn btn-ghost" id="printMissingBtn">🖨️ Print Missing Report</button>
+        </div>
+        <div class="printable-area">
+          <div id="missingReportHead" style="display:none;margin-bottom:14px;">
+            <h2 style="font-family:var(--font-display);">Missing Items Report</h2>
+            <p style="color:var(--text-dim);font-size:12px;" id="missingReportDate"></p>
+          </div>
+          <div class="table-wrap" id="missingTableWrap"></div>
+        </div>
+      </section>
+
+      <!-- ===================== REPORTS ===================== -->
+      <section class="view" id="view-reports">
+        <div class="report-tabs" id="reportTabs">
+          <button class="report-tab active" data-report="full">Full Inventory</button>
+          <button class="report-tab" data-report="verified">Verified Items</button>
+          <button class="report-tab" data-report="missing">Missing Items</button>
+        </div>
+        <div class="toolbar">
+          <div style="flex:1;"></div>
+          <button class="btn btn-ghost" id="exportCsvBtn">⬇ Export CSV</button>
+          <button class="btn btn-primary" id="printReportBtn">🖨️ Print Report</button>
+        </div>
+        <div class="printable-area">
+          <div style="margin-bottom:14px;">
+            <h2 id="reportTitle" style="font-family:var(--font-display);">Full Inventory Report</h2>
+            <p style="color:var(--text-dim);font-size:12px;" id="reportDate"></p>
+          </div>
+          <div class="table-wrap" id="reportTableWrap"></div>
+        </div>
+      </section>
+
+    </div>
+    <footer class="brand-foot">ASSETRACK &middot; Real-time inventory management powered by Firebase</footer>
+  </div>
+</div>
+</div>
+
+<!-- ===================== QR MODAL ===================== -->
+<div class="modal-overlay" id="qrModal">
+  <div class="modal">
+    <div class="modal-head"><h3>Asset QR Tag</h3><button class="modal-close" id="closeQrModal">✕</button></div>
+    <div class="modal-body">
+      <div class="qr-tag-card">
+        <div class="hole"></div>
+        <div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-faint);font-family:var(--font-mono);">ASSETRACK TAG</div>
+        <div class="qr-box" id="qrCanvasHolder"></div>
+        <div class="code" id="qrModalCode"></div>
+        <div class="name" id="qrModalName"></div>
+        <div class="tear-line"></div>
+      </div>
+      <div class="qr-actions">
+        <button class="btn btn-ghost btn-sm" id="downloadQrBtn">⬇ Download</button>
+        <button class="btn btn-primary btn-sm" id="printQrBtn">🖨️ Print Tag</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== CONFIRM MODAL ===================== -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="confirmTitle">Confirm</h3><button class="modal-close" id="closeConfirmModal">✕</button></div>
+    <div class="modal-body">
+      <p id="confirmMsg" style="font-size:13.5px;color:var(--text-dim);line-height:1.6;margin-bottom:18px;"></p>
+      <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-ghost" id="confirmCancelBtn">Cancel</button>
+        <button class="btn btn-danger" id="confirmOkBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== LOADING OVERLAY ===================== -->
+<div id="loadingOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;">
+  <div style="background:var(--panel);padding:30px 40px;border-radius:12px;text-align:center;">
+    <div style="width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px;"></div>
+    <p id="loadingMessage" style="color:var(--text-dim);font-size:14px;">Loading...</p>
+  </div>
+</div>
+<style>
+@keyframes spin{to{transform:rotate(360deg);}}
+</style>
+
+<script>
+// ============================= FIREBASE CONFIG =============================
+// 🔥 REPLACE WITH YOUR FIREBASE CONFIG
+const firebaseConfig = {
+   apiKey: "AIzaSyDRUY_EsNBUEEaOz8ukqQRul5UkjMR1iTY",
+  authDomain: "inventry-87e6f.firebaseapp.com",
+  projectId: "inventry-87e6f",
+  storageBucket: "inventry-87e6f.firebasestorage.app",
+  messagingSenderId: "1032797715698",
+  appId: "1:1032797715698:web:53dee750b9d414aa38646b"
+};
+
+// Initialize Firebase
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const auth = firebase.auth();
+
+// Enable offline persistence
+db.enablePersistence({ synchronizeTabs: true })
+  .catch(err => console.warn('Firestore persistence:', err));
+
+// ============================= STATE =============================
+let currentUser = null;
+let items = [];
+let logEntries = [];
+let session = null;
+let editingId = null;
+let html5QrCode = null;
+let html5QrVerify = null;
+let listenerUnsubscribe = null;
+let theme = localStorage.getItem('atrk_theme') || 'dark';
+
+// ============================= DOM REFS =============================
+const $ = id => document.getElementById(id);
+const loginContainer = $('loginContainer');
+const appContainer = $('appContainer');
+const loginEmail = $('loginEmail');
+const loginPassword = $('loginPassword');
+const loginBtn = $('loginBtn');
+const loginError = $('loginError');
+const signupToggleBtn = $('signupToggleBtn');
+const signupSection = $('signupSection');
+const signupName = $('signupName');
+const signupEmail = $('signupEmail');
+const signupPassword = $('signupPassword');
+const signupBtn = $('signupBtn');
+const backToLoginBtn = $('backToLoginBtn');
+const logoutBtn = $('logoutBtn');
+const userEmailDisplay = $('userEmailDisplay');
+const syncStatus = $('syncStatus');
+const loadingOverlay = $('loadingOverlay');
+const loadingMessage = $('loadingMessage');
+
+// ============================= AUTH =============================
+function showLoading(msg) {
+  loadingMessage.textContent = msg || 'Loading...';
+  loadingOverlay.style.display = 'flex';
+}
+function hideLoading() {
+  loadingOverlay.style.display = 'none';
+}
+
+function showLogin() {
+  loginContainer.style.display = 'flex';
+  appContainer.style.display = 'none';
+  loginError.textContent = '';
+}
+
+function showApp(user) {
+  loginContainer.style.display = 'none';
+  appContainer.style.display = 'block';
+  currentUser = user;
+  userEmailDisplay.textContent = user.email;
+  applyTheme();
+  initApp();
+}
+
+auth.onAuthStateChanged(user => {
+  if (user) {
+    showApp(user);
+  } else {
+    showLogin();
+    if (listenerUnsubscribe) {
+      listenerUnsubscribe();
+      listenerUnsubscribe = null;
+    }
+  }
+});
+
+loginBtn.addEventListener('click', async () => {
+  try {
+    loginError.textContent = '';
+    loginBtn.disabled = true;
+    loginBtn.textContent = 'Signing in...';
+    await auth.signInWithEmailAndPassword(loginEmail.value.trim(), loginPassword.value);
+  } catch (err) {
+    loginError.textContent = err.message;
+    loginBtn.disabled = false;
+    loginBtn.textContent = 'Sign In';
+  }
+});
+
+loginEmail.addEventListener('keydown', e => { if (e.key === 'Enter') loginBtn.click(); });
+loginPassword.addEventListener('keydown', e => { if (e.key === 'Enter') loginBtn.click(); });
+
+signupToggleBtn.addEventListener('click', () => {
+  signupSection.style.display = 'block';
+  signupToggleBtn.style.display = 'none';
+});
+
+backToLoginBtn.addEventListener('click', () => {
+  signupSection.style.display = 'none';
+  signupToggleBtn.style.display = 'block';
+});
+
+signupBtn.addEventListener('click', async () => {
+  try {
+    const name = signupName.value.trim();
+    const email = signupEmail.value.trim();
+    const password = signupPassword.value;
+    if (!name || !email || !password) {
+      loginError.textContent = 'Please fill in all fields';
+      return;
+    }
+    loginError.textContent = '';
+    signupBtn.disabled = true;
+    signupBtn.textContent = 'Creating...';
+    const cred = await auth.createUserWithEmailAndPassword(email, password);
+    await cred.user.updateProfile({ displayName: name });
+    loginError.textContent = 'Account created! Signing in...';
+    signupBtn.disabled = false;
+    signupBtn.textContent = 'Create Account';
+  } catch (err) {
+    loginError.textContent = err.message;
+    signupBtn.disabled = false;
+    signupBtn.textContent = 'Create Account';
+  }
+});
+
+logoutBtn.addEventListener('click', () => {
+  askConfirm('Sign Out', 'Are you sure you want to sign out?', () => {
+    auth.signOut();
+  });
+});
+
+// ============================= THEME =============================
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('themeLabel').textContent = theme === 'dark' ? 'Dark mode' : 'Light mode';
+  document.getElementById('themeSun').classList.toggle('active', theme === 'light');
+  document.getElementById('themeMoon').classList.toggle('active', theme === 'dark');
+}
+document.getElementById('themeSun').addEventListener('click', () => { theme = 'light'; localStorage.setItem('atrk_theme', theme); applyTheme(); });
+document.getElementById('themeMoon').addEventListener('click', () => { theme = 'dark'; localStorage.setItem('atrk_theme', theme); applyTheme(); });
+
+// ============================= FIREBASE DATA =============================
+function initApp() {
+  showLoading('Syncing inventory...');
+  
+  // Listen to real-time updates
+  if (listenerUnsubscribe) listenerUnsubscribe();
+  
+  listenerUnsubscribe = db.collection('items')
+    .where('userId', '==', currentUser.uid)
+    .onSnapshot(snapshot => {
+      items = [];
+      snapshot.forEach(doc => {
+        items.push({ id: doc.id, ...doc.data() });
+      });
+      persistSession();
+      renderAll();
+      syncStatus.textContent = '● Synced';
+      syncStatus.className = 'sync-status online';
+      hideLoading();
+    }, error => {
+      console.error('Firestore error:', error);
+      syncStatus.textContent = '● Offline';
+      syncStatus.className = 'sync-status offline';
+      hideLoading();
+    });
+  
+  // Load logs
+  db.collection('logs')
+    .where('userId', '==', currentUser.uid)
+    .orderBy('ts', 'desc')
+    .limit(60)
+    .onSnapshot(snapshot => {
+      logEntries = [];
+      snapshot.forEach(doc => {
+        logEntries.push(doc.data());
+      });
+      renderDashboard();
+    });
+  
+  // Load session
+  db.collection('sessions')
+    .where('userId', '==', currentUser.uid)
+    .limit(1)
+    .onSnapshot(snapshot => {
+      if (!snapshot.empty) {
+        session = snapshot.docs[0].data();
+        session.id = snapshot.docs[0].id;
+      } else {
+        session = null;
+      }
+      renderVerificationView();
+    });
+}
+
+function persistItems() {
+  // Items are auto-synced via Firestore
+}
+
+function persistSession() {
+  // Session is auto-synced via Firestore
+}
+
+function addLog(message, type) {
+  const entry = {
+    userId: currentUser.uid,
+    message,
+    type: type || 'info',
+    ts: Date.now()
+  };
+  logEntries.unshift(entry);
+  if (logEntries.length > 60) logEntries.pop();
+  db.collection('logs').add(entry);
+}
+
+function generateCode() {
+  return 'AST-' + String(Date.now()).slice(-6) + String(Math.floor(Math.random() * 1000)).padStart(3, '0');
+}
+
+function uid() { return 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+function fmtDate(ts) {
+  const d = new Date(ts);
+  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+}
+function timeAgo(ts) {
+  const s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s / 60) + 'm ago';
+  if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+  return Math.floor(s / 86400) + 'd ago';
+}
+function esc(str) {
+  return String(str == null ? '' : str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// ============================= NAVIGATION =============================
+const TITLES = {
+  dashboard: ['Dashboard', 'Live overview of your inventory'],
+  items: ['All Items', 'Browse, search and manage your assets'],
+  add: ['Add Item', 'Register a new asset into the system'],
+  scanner: ['QR Scanner', 'Scan a tag to look up an asset instantly'],
+  verification: ['Annual Verification', 'Run a physical stock verification session'],
+  missing: ['Missing Items', 'Assets unaccounted for after verification'],
+  reports: ['Reports', 'Export and print inventory reports'],
+};
+
+function goTo(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const target = document.getElementById('view-' + view);
+  if (target) target.classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  document.getElementById('pageTitle').textContent = TITLES[view]?.[0] || view;
+  document.getElementById('pageSub').textContent = TITLES[view]?.[1] || '';
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('scrim').classList.remove('active');
+  if (view !== 'scanner') stopScanner();
+  if (view !== 'verification') stopVerifyScanner();
+  if (view === 'items') renderItemsTable();
+  if (view === 'dashboard') renderDashboard();
+  if (view === 'missing') renderMissingTable();
+  if (view === 'reports') renderReport();
+  if (view === 'verification') renderVerificationView();
+  if (view === 'add' && editingId === null) resetForm();
+}
+
+document.querySelectorAll('.nav-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    if (b.dataset.view) goTo(b.dataset.view);
+  });
+});
+document.querySelectorAll('[data-view-link]').forEach(b => {
+  b.addEventListener('click', () => goTo(b.dataset.viewLink));
+});
+
+const sidebar = document.getElementById('sidebar');
+const scrim = document.getElementById('scrim');
+document.getElementById('menuBtn').addEventListener('click', () => {
+  sidebar.classList.toggle('open');
+  scrim.classList.toggle('active');
+});
+scrim.addEventListener('click', () => {
+  sidebar.classList.remove('open');
+  scrim.classList.remove('active');
+});
+
+// ============================= DASHBOARD =============================
+function renderDashboard() {
+  const total = items.length;
+  const avail = items.filter(i => i.status === 'available').length;
+  const missing = items.filter(i => i.status === 'missing').length;
+  const pending = items.filter(i => i.verificationStatus === 'pending').length;
+  
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statAvail').textContent = avail;
+  document.getElementById('statMissing').textContent = missing;
+  document.getElementById('statPending').textContent = pending;
+  document.getElementById('navMissingBadge').textContent = missing;
+
+  const recent = [...items].sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
+  const wrap = document.getElementById('dashRecentItems');
+  if (!recent.length) {
+    wrap.innerHTML = `<div class="empty-state"><p>No items yet. Add your first asset to get started.</p></div>`;
+  } else {
+    wrap.innerHTML = `<table><thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Status</th></tr></thead><tbody>
+      ${recent.map(i => `<tr><td><span class="asset-tag">${esc(i.code)}</span></td><td>${esc(i.name)}</td><td>${esc(i.category)}</td>
+      <td><span class="pill ${i.status}">${i.status}</span></td></tr>`).join('')}
+    </tbody></table>`;
+  }
+
+  const logWrap = document.getElementById('activityLogList');
+  if (!logEntries.length) {
+    logWrap.innerHTML = `<div class="empty-note">No activity recorded yet.</div>`;
+  } else {
+    logWrap.innerHTML = logEntries.slice(0, 10).map(l => `
+      <div class="activity-item"><div class="activity-dot ${l.type}"></div>
+      <div><div>${esc(l.message)}</div><span class="activity-time">${timeAgo(l.ts)}</span></div></div>
+    `).join('');
+  }
+}
+
+function renderAll() {
+  renderDashboard();
+  renderItemsTable();
+  renderMissingTable();
+  renderReport();
+  renderVerificationView();
+  refreshCategoryFilter();
+}
+
+// ============================= ITEM FORM =============================
+const form = document.getElementById('itemForm');
+
+function resetForm() {
+  editingId = null;
+  form.reset();
+  document.getElementById('f-code').value = '';
+  document.getElementById('addFormTitle').innerHTML = 'Add New Item';
+  document.getElementById('saveItemBtn').textContent = 'Save Item';
+}
+
+document.getElementById('cancelEditBtn').addEventListener('click', () => { resetForm(); goTo('items'); });
+
+function refreshCategoryFilter() {
+  const sel = document.getElementById('filterCategory');
+  const current = sel.value;
+  const cats = [...new Set(items.map(i => i.category).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option>${esc(c)}</option>`).join('');
+  sel.value = current;
+}
+
+form.addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const name = document.getElementById('f-name').value.trim();
+  const category = document.getElementById('f-category').value;
+  const serial = document.getElementById('f-serial').value.trim();
+  const pdate = document.getElementById('f-date').value;
+  const location = document.getElementById('f-location').value.trim();
+  const description = document.getElementById('f-description').value.trim();
+  const status = document.getElementById('f-status').value;
+
+  if (!name || !category) return;
+
+  const btn = document.getElementById('saveItemBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+
+  try {
+    if (editingId) {
+      await db.collection('items').doc(editingId).update({
+        name, category, serial, purchaseDate: pdate, location, description, status,
+        updatedAt: Date.now()
+      });
+      addLog(`Item updated: ${name}`, 'add');
+      editingId = null;
+      goTo('items');
+    } else {
+      const code = generateCode();
+      const item = {
+        userId: currentUser.uid,
+        code, name, category, serial, purchaseDate: pdate, location, description,
+        status: status || 'available',
+        verificationStatus: 'pending',
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+      const docRef = await db.collection('items').add(item);
+      addLog(`New item added: ${name} (${code})`, 'add');
+      resetForm();
+      const newItem = { id: docRef.id, ...item };
+      openQrModal(newItem, true);
+    }
+  } catch (err) {
+    alert('Error saving: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = editingId ? 'Update Item' : 'Save Item';
+  }
+  refreshCategoryFilter();
+});
+
+function editItem(id) {
+  const it = items.find(i => i.id === id);
+  if (!it) return;
+  editingId = id;
+  document.getElementById('f-name').value = it.name;
+  document.getElementById('f-code').value = it.code;
+  document.getElementById('f-category').value = it.category;
+  document.getElementById('f-serial').value = it.serial || '';
+  document.getElementById('f-date').value = it.purchaseDate || '';
+  document.getElementById('f-location').value = it.location || '';
+  document.getElementById('f-description').value = it.description || '';
+  document.getElementById('f-status').value = it.status;
+  document.getElementById('addFormTitle').innerHTML = '✏️ Edit Item';
+  document.getElementById('saveItemBtn').textContent = 'Update Item';
+  goTo('add');
+}
+
+async function deleteItem(id) {
+  const it = items.find(i => i.id === id);
+  if (!it) return;
+  askConfirm(`Delete "${it.name}"?`, `This will permanently remove ${it.code} from your inventory. This can't be undone.`, async () => {
+    try {
+      await db.collection('items').doc(id).delete();
+      addLog(`Item deleted: ${it.name} (${it.code})`, 'warn');
+    } catch (err) {
+      alert('Error deleting: ' + err.message);
+    }
+  });
+}
+
+// ============================= ITEM LIST =============================
+function getFilteredItems() {
+  const q = document.getElementById('itemSearch').value.trim().toLowerCase();
+  const cat = document.getElementById('filterCategory').value;
+  const stat = document.getElementById('filterStatus').value;
+  const sort = document.getElementById('sortBy').value;
+  
+  let list = items.filter(i => {
+    const matchQ = !q || [i.name, i.code, i.serial, i.location].join(' ').toLowerCase().includes(q);
+    const matchC = !cat || i.category === cat;
+    const matchS = !stat || i.status === stat;
+    return matchQ && matchC && matchS;
+  });
+  
+  list.sort((a, b) => {
+    switch (sort) {
+      case 'date_asc': return a.createdAt - b.createdAt;
+      case 'name_asc': return a.name.localeCompare(b.name);
+      case 'name_desc': return b.name.localeCompare(a.name);
+      case 'code_asc': return a.code.localeCompare(b.code);
+      default: return b.createdAt - a.createdAt;
+    }
+  });
+  return list;
+}
+
+function renderItemsTable() {
+  refreshCategoryFilter();
+  const list = getFilteredItems();
+  const wrap = document.getElementById('itemsTableWrap');
+  document.getElementById('itemsCountDisplay').textContent = list.length + ' item' + (list.length !== 1 ? 's' : '');
+  
+  if (!list.length) {
+    wrap.innerHTML = `<div class="empty-state"><p>No items match your filters.</p></div>`;
+    return;
+  }
+  
+  wrap.innerHTML = `<table><thead><tr>
+    <th>QR</th><th>Code</th><th>Name</th><th>Category</th><th>Serial</th><th>Location</th><th>Status</th><th>Verification</th><th>Actions</th>
+  </tr></thead><tbody>
+  ${list.map(i => `<tr>
+    <td><button class="btn btn-icon btn-ghost" data-qr="${i.id}" title="View QR">◻</button></td>
+    <td><span class="asset-tag">${esc(i.code)}</span></td>
+    <td>${esc(i.name)}</td>
+    <td>${esc(i.category)}</td>
+    <td style="font-family:var(--font-mono);font-size:12px;">${esc(i.serial) || '—'}</td>
+    <td>${esc(i.location) || '—'}</td>
+    <td><span class="pill ${i.status}">${i.status}</span></td>
+    <td><span class="pill ${i.verificationStatus}">${i.verificationStatus}</span></td>
+    <td><div class="cell-actions">
+      <button class="btn btn-icon btn-ghost" data-edit="${i.id}" title="Edit">✏️</button>
+      <button class="btn btn-icon btn-danger" data-del="${i.id}" title="Delete">🗑️</button>
+    </div></td>
+  </tr>`).join('')}
+  </tbody></table>`;
+
+  wrap.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => editItem(b.dataset.edit)));
+  wrap.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => deleteItem(b.dataset.del)));
+  wrap.querySelectorAll('[data-qr]').forEach(b => b.addEventListener('click', () => {
+    const it = items.find(i => i.id === b.dataset.qr);
+    if (it) openQrModal(it, false);
+  }));
+}
+
+['itemSearch', 'filterCategory', 'filterStatus', 'sortBy'].forEach(id => {
+  document.getElementById(id).addEventListener('input', renderItemsTable);
+  document.getElementById(id).addEventListener('change', renderItemsTable);
+});
+
+// ============================= QR MODAL =============================
+const qrModal = document.getElementById('qrModal');
+let currentQrItem = null;
+
+function openQrModal(item, justCreated) {
+  currentQrItem = item;
+  document.getElementById('qrModalCode').textContent = item.code;
+  document.getElementById('qrModalName').textContent = item.name;
+  const holder = document.getElementById('qrCanvasHolder');
+  holder.innerHTML = '';
+  try {
+    new QRCode(holder, { text: item.code, width: 180, height: 180, colorDark: '#0e1319', colorLight: '#ffffff' });
+  } catch (err) {
+    holder.innerHTML = '<div style="padding:20px;font-size:11px;color:#900;">QR library failed to load</div>';
+  }
+  qrModal.classList.add('active');
+  if (justCreated) addLog(`QR tag generated for ${item.code}`, 'ok');
+}
+
+document.getElementById('closeQrModal').addEventListener('click', () => qrModal.classList.remove('active'));
+qrModal.addEventListener('click', (e) => { if (e.target === qrModal) qrModal.classList.remove('active'); });
+
+document.getElementById('downloadQrBtn').addEventListener('click', () => {
+  const holder = document.getElementById('qrCanvasHolder');
+  const canvas = holder.querySelector('canvas');
+  const img = holder.querySelector('img');
+  const src = canvas ? canvas.toDataURL('image/png') : (img ? img.src : null);
+  if (!src || !currentQrItem) return;
+  const a = document.createElement('a');
+  a.href = src;
+  a.download = `${currentQrItem.code}-qr.png`;
+  a.click();
+});
+
+document.getElementById('printQrBtn').addEventListener('click', () => {
+  const holder = document.getElementById('qrCanvasHolder');
+  const canvas = holder.querySelector('canvas');
+  const img = holder.querySelector('img');
+  const src = canvas ? canvas.toDataURL('image/png') : (img ? img.src : null);
+  if (!src || !currentQrItem) return;
+  const w = window.open('', '_blank', 'width=420,height=560');
+  w.document.write(`<html><head><title>${currentQrItem.code}</title><style>
+    body{font-family:sans-serif;text-align:center;padding:40px;}
+    img{width:220px;height:220px;}
+    h2{font-size:18px;margin-top:14px;} p{color:#555;font-size:13px;}
+  </style></head><body>
+    <img src="${src}"><h2>${esc(currentQrItem.code)}</h2><p>${esc(currentQrItem.name)}</p>
+  </body></html>`);
+  w.document.close();
+  w.focus();
+  setTimeout(() => { w.print(); }, 300);
+});
+
+// ============================= CONFIRM MODAL =============================
+const confirmModal = document.getElementById('confirmModal');
+let confirmCb = null;
+
+function askConfirm(title, msg, cb) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMsg').textContent = msg;
+  confirmCb = cb;
+  confirmModal.classList.add('active');
+}
+
+document.getElementById('confirmOkBtn').addEventListener('click', () => {
+  confirmModal.classList.remove('active');
+  if (confirmCb) confirmCb();
+  confirmCb = null;
+});
+[document.getElementById('closeConfirmModal'), document.getElementById('confirmCancelBtn')].forEach(b => {
+  b.addEventListener('click', () => { confirmModal.classList.remove('active');
+    confirmCb = null; });
+});
+confirmModal.addEventListener('click', (e) => { if (e.target === confirmModal) { confirmModal.classList.remove('active');
+    confirmCb = null; } });
+
+// ============================= QR SCANNER =============================
+function lookupByCode(code) {
+  return items.find(i => i.code.toLowerCase() === String(code).trim().toLowerCase()) || null;
+}
+
+function renderScanResult(item, code) {
+  const box = document.getElementById('scanResultBox');
+  if (item) {
+    box.innerHTML = `<div class="alert success">✅
+      <div><strong>Item Found</strong>
+      ${esc(item.name)} &middot; <span style="font-family:var(--font-mono)">${esc(item.code)}</span><br>
+      Category: ${esc(item.category)} &middot; Location: ${esc(item.location) || '—'} &middot; Status: ${esc(item.status)}
+      <br><button class="btn btn-sm btn-primary" style="margin-top:6px;" onclick="editItem('${item.id}')">✏️ Edit</button>
+      </div></div>`;
+  } else {
+    box.innerHTML = `<div class="alert error">❌
+      <div><strong>Item Not Found</strong>No asset matches code "${esc(code)}" in the system.</div></div>`;
+  }
+}
+
+document.getElementById('startScanBtn').addEventListener('click', startScanner);
+document.getElementById('stopScanBtn').addEventListener('click', stopScanner);
+
+function startScanner() {
+  if (typeof Html5Qrcode === 'undefined') {
+    document.getElementById('scanResultBox').innerHTML = `<div class="alert error">❌<div><strong>Camera library unavailable</strong>Check your internet connection and reload.</div></div>`;
+    return;
+  }
+  
+  const readerElement = document.getElementById('qr-reader');
+  // Clear previous
+  readerElement.innerHTML = '';
+  
+  html5QrCode = new Html5Qrcode(readerElement.id);
+  const config = {
+    fps: 15,
+    qrbox: { width: 200, height: 200 },
+    aspectRatio: 1.0
+  };
+  
+  html5QrCode.start({ facingMode: "environment" }, config,
+    (decodedText) => {
+      const item = lookupByCode(decodedText);
+      renderScanResult(item, decodedText);
+      if (item) addLog(`Scanned & found: ${item.name} (${item.code})`, 'ok');
+      else addLog(`Scan failed: unknown code "${decodedText}"`, 'warn');
+    },
+    (error) => { /* ignore */ }
+  ).then(() => {
+    document.getElementById('startScanBtn').disabled = true;
+    document.getElementById('stopScanBtn').disabled = false;
+  }).catch(err => {
+    document.getElementById('scanResultBox').innerHTML = `<div class="alert error">❌<div><strong>Camera access denied</strong>${esc(String(err))}</div></div>`;
+  });
+}
+
+function stopScanner() {
+  if (html5QrCode) {
+    html5QrCode.stop().then(() => html5QrCode.clear()).catch(() => {});
+    html5QrCode = null;
+  }
+  document.getElementById('startScanBtn').disabled = false;
+  document.getElementById('stopScanBtn').disabled = true;
+}
+
+// ============================= VERIFICATION =============================
+function renderVerificationView() {
+  const idle = document.getElementById('verifyIdleState');
+  const active = document.getElementById('verifyActiveState');
+  if (session && session.active) {
+    idle.style.display = 'none';
+    active.style.display = 'block';
+    updateVerifyStats();
+  } else {
+    idle.style.display = 'block';
+    active.style.display = 'none';
+  }
+}
+
+document.getElementById('startVerifyBtn').addEventListener('click', () => {
+  askConfirm('Start Verification Session?', `All ${items.length} items will be marked as pending. Scan each item's QR tag as you locate it.`, async () => {
+    showLoading('Starting verification...');
+    try {
+      // Mark all items as pending
+      for (const item of items) {
+        await db.collection('items').doc(item.id).update({ verificationStatus: 'pending' });
+      }
+      
+      const sessionData = {
+        userId: currentUser.uid,
+        active: true,
+        startedAt: Date.now(),
+        totalItems: items.length,
+        scannedIds: []
+      };
+      
+      const docRef = await db.collection('sessions').add(sessionData);
+      session = { id: docRef.id, ...sessionData };
+      addLog(`Verification session started (${items.length} items)`, 'info');
+      renderVerificationView();
+      startVerifyScanner();
+    } catch (err) {
+      alert('Error starting verification: ' + err.message);
+    }
+    hideLoading();
+  });
+});
+
+document.getElementById('cancelVerifyBtn').addEventListener('click', () => {
+  askConfirm('Cancel Verification?', 'Progress in this session will be discarded, but items already marked verified will keep that status.', async () => {
+    try {
+      if (session && session.id) {
+        await db.collection('sessions').doc(session.id).delete();
+      }
+      session = null;
+      stopVerifyScanner();
+      addLog('Verification session cancelled', 'warn');
+      renderVerificationView();
+    } catch (err) {
+      alert('Error cancelling: ' + err.message);
+    }
+  });
+});
+
+document.getElementById('finishVerifyBtn').addEventListener('click', () => {
+  const remaining = session.totalItems - session.scannedIds.length;
+  askConfirm('Finish Verification?', `${remaining} unscanned item(s) will be marked as Missing. This action can be reviewed afterward in Missing Items.`, async () => {
+    showLoading('Finalizing verification...');
+    try {
+      for (const item of items) {
+        if (session.scannedIds.includes(item.id)) {
+          await db.collection('items').doc(item.id).update({
+            verificationStatus: 'verified',
+            status: 'available'
+          });
+        } else {
+          await db.collection('items').doc(item.id).update({
+            verificationStatus: 'missing',
+            status: 'missing'
+          });
+        }
+      }
+      
+      addLog(`Verification completed: ${session.scannedIds.length} verified, ${remaining} missing`, remaining > 0 ? 'warn' : 'ok');
+      if (session && session.id) {
+        await db.collection('sessions').doc(session.id).delete();
+      }
+      session = null;
+      stopVerifyScanner();
+      renderVerificationView();
+      renderDashboard();
+      goTo('missing');
+    } catch (err) {
+      alert('Error finishing verification: ' + err.message);
+    }
+    hideLoading();
+  });
+});
+
+function updateVerifyStats() {
+  if (!session) return;
+  const verified = session.scannedIds.length;
+  const total = session.totalItems;
+  const remaining = total - verified;
+  const pct = total ? Math.round((verified / total) * 100) : 0;
+  document.getElementById('verifyProgressBar').style.width = pct + '%';
+  document.getElementById('verifyProgressLabel').textContent = `${verified} / ${total} scanned`;
+  document.getElementById('verifyProgressPct').textContent = pct + '%';
+  document.getElementById('vsVerified').textContent = verified;
+  document.getElementById('vsRemaining').textContent = remaining;
+  document.getElementById('vsTotal').textContent = total;
+}
+
+function startVerifyScanner() {
+  if (typeof Html5Qrcode === 'undefined') return;
+  
+  const readerElement = document.getElementById('qr-reader-verify');
+  readerElement.innerHTML = '';
+  
+  html5QrVerify = new Html5Qrcode(readerElement.id);
+  const config = {
+    fps: 15,
+    qrbox: { width: 200, height: 200 },
+    aspectRatio: 1.0
+  };
+  
+  html5QrVerify.start({ facingMode: "environment" }, config,
+    (decodedText) => {
+      if (!session || !session.active) return;
+      const item = lookupByCode(decodedText);
+      const feed = document.getElementById('verifyScanFeed');
+      
+      if (item) {
+        if (!session.scannedIds.includes(item.id)) {
+          session.scannedIds.push(item.id);
+          // Update session in Firestore
+          db.collection('sessions').doc(session.id).update({
+            scannedIds: session.scannedIds
+          });
+          addLog(`Verified: ${item.name} (${item.code})`, 'ok');
+          const row = document.createElement('div');
+          row.className = 'scan-log-item';
+          row.innerHTML = `<span>✅ ${esc(item.name)} <span style="color:var(--text-faint);font-family:var(--font-mono);">${esc(item.code)}</span></span><span style="color:var(--teal);">verified</span>`;
+          feed.prepend(row);
+        }
+        updateVerifyStats();
+      } else {
+        const row = document.createElement('div');
+        row.className = 'scan-log-item';
+        row.innerHTML = `<span>❌ Unknown code: ${esc(decodedText)}</span><span style="color:var(--danger);">not found</span>`;
+        feed.prepend(row);
+      }
+    },
+    () => {}
+  ).catch(() => {});
+}
+
+function stopVerifyScanner() {
+  if (html5QrVerify) {
+    html5QrVerify.stop().then(() => html5QrVerify.clear()).catch(() => {});
+    html5QrVerify = null;
+  }
+}
+
+// ============================= MISSING ITEMS =============================
+function renderMissingTable() {
+  const list = items.filter(i => i.status === 'missing');
+  const wrap = document.getElementById('missingTableWrap');
+  if (!list.length) {
+    wrap.innerHTML = `<div class="empty-state">✅<p>No missing items. Everything is accounted for.</p></div>`;
+    return;
+  }
+  wrap.innerHTML = `<table><thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Last Location</th><th>Serial</th><th>Status</th></tr></thead><tbody>
+  ${list.map(i => `<tr><td><span class="asset-tag">${esc(i.code)}</span></td><td>${esc(i.name)}</td><td>${esc(i.category)}</td>
+  <td>${esc(i.location) || '—'}</td><td style="font-family:var(--font-mono);font-size:12px;">${esc(i.serial) || '—'}</td>
+  <td><span class="stamp">Missing</span></td></tr>`).join('')}
+  </tbody></table>`;
+}
+
+document.getElementById('printMissingBtn').addEventListener('click', () => {
+  document.getElementById('missingReportHead').style.display = 'block';
+  document.getElementById('missingReportDate').textContent = 'Generated ' + fmtDate(Date.now());
+  window.print();
+});
+
+// ============================= REPORTS =============================
+let currentReport = 'full';
+
+document.querySelectorAll('.report-tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.report-tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    currentReport = t.dataset.report;
+    renderReport();
+  });
+});
+
+function reportData() {
+  if (currentReport === 'verified') return items.filter(i => i.verificationStatus === 'verified');
+  if (currentReport === 'missing') return items.filter(i => i.status === 'missing');
+  return items;
+}
+
+function renderReport() {
+  const titles = { full: 'Full Inventory Report', verified: 'Verified Items Report', missing: 'Missing Items Report' };
+  document.getElementById('reportTitle').textContent = titles[currentReport];
+  document.getElementById('reportDate').textContent = 'Generated ' + fmtDate(Date.now());
+  const list = reportData();
+  const wrap = document.getElementById('reportTableWrap');
+  if (!list.length) {
+    wrap.innerHTML = `<div class="empty-state">📊<p>No data for this report.</p></div>`;
+    return;
+  }
+  wrap.innerHTML = `<table><thead><tr>
+    <th>Code</th><th>Name</th><th>Category</th><th>Serial</th><th>Purchase Date</th><th>Location</th><th>Status</th><th>Verification</th>
+  </tr></thead><tbody>
+  ${list.map(i => `<tr><td><span class="asset-tag">${esc(i.code)}</span></td><td>${esc(i.name)}</td><td>${esc(i.category)}</td>
+  <td style="font-family:var(--font-mono);font-size:12px;">${esc(i.serial) || '—'}</td><td>${esc(i.purchaseDate) || '—'}</td>
+  <td>${esc(i.location) || '—'}</td><td><span class="pill ${i.status}">${i.status}</span></td>
+  <td><span class="pill ${i.verificationStatus}">${i.verificationStatus}</span></td></tr>`).join('')}
+  </tbody></table>`;
+}
+
+document.getElementById('printReportBtn').addEventListener('click', () => window.print());
+
+document.getElementById('exportCsvBtn').addEventListener('click', () => {
+  const list = reportData();
+  const headers = ['Item Code', 'Name', 'Category', 'Serial Number', 'Purchase Date', 'Location', 'Description', 'Status', 'Verification Status'];
+  const rows = list.map(i => [i.code, i.name, i.category, i.serial, i.purchaseDate, i.location, i.description, i.status, i.verificationStatus]);
+  const csv = [headers, ...rows].map(r => r.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `assetrack-${currentReport}-report.csv`;
+  a.click();
+  addLog(`Exported ${currentReport} report as CSV`, 'info');
+});
+
+// ============================= GLOBAL SEARCH =============================
+document.getElementById('globalSearch').addEventListener('input', (e) => {
+  const q = e.target.value.trim();
+  if (q.length) {
+    goTo('items');
+    document.getElementById('itemSearch').value = q;
+    renderItemsTable();
+  }
+});
+
+// ============================= INIT =============================
+// Expose editItem globally for QR scanner
+window.editItem = editItem;
+
+// Initial render
+refreshCategoryFilter();
+renderDashboard();
+
+// Handle visibility change to restart scanner if needed
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    // Page hidden, stop scanners to save battery
+    stopScanner();
+    stopVerifyScanner();
+  }
+});
+
+console.log('🏷️ ASSETRACK v2.0 - Firebase Edition');
+console.log('📱 Mobile-friendly QR inventory tracking');
+</script>
+</body>
+</html>
